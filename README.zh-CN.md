@@ -4,6 +4,10 @@
 
 一个面向 macOS 的 Google Antigravity Desktop 插件，支持在右侧辅助栏一键用 [Winc](https://winc.si) 打开当前项目，或在对话中通过 `/winc` 打开目录与指定文件行号。
 
+<p align="center">
+  <img src="./assets/preview-zh.png" alt="Open in Winc 右侧辅助栏预览" width="580" />
+</p>
+
 ## 功能特性
 
 - **右侧辅助栏启动器（`Winc`）**：纯本地 Sidecar 驱动，不经过模型、不消耗 token（入口：`⋮ → Plugins → Winc` 或右侧栏 `+ → Winc`）。

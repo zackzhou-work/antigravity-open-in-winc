@@ -4,6 +4,10 @@ English | [简体中文](./README.zh-CN.md)
 
 A Google Antigravity Desktop plugin that opens the active project workspace—or specific files and line numbers—in [Winc](https://winc.si) on macOS.
 
+<p align="center">
+  <img src="./assets/preview-en.png" alt="Open in Winc side pane preview" width="580" />
+</p>
+
 ## Features
 
 - **Side Pane Launcher (`Winc`)** — Zero-token, zero-LLM launcher in Antigravity Desktop's auxiliary side pane (`⋮ → Plugins → Winc` or `+ → Winc`).
