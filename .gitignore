@@ -1,0 +1,4 @@
+.DS_Store
+*.log
+node_modules/
+sidecars/winc_launcher/recent_projects.json

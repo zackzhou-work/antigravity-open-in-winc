@@ -1,0 +1,21 @@
+{
+  "name": "open-in-winc",
+  "displayName": "Open in Winc",
+  "description": "Open the active project or specific files in Winc from an Antigravity Desktop side pane or the /winc slash command.",
+  "version": "0.2.0",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "zackzhou-work",
+    "url": "https://github.com/zackzhou-work"
+  },
+  "homepage": "https://github.com/zackzhou-work/antigravity-open-in-winc",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zackzhou-work/antigravity-open-in-winc"
+  },
+  "suggestedPrompts": [
+    "/winc",
+    "Open the current project in Winc",
+    "Open a specific file and line number in Winc"
+  ]
+}

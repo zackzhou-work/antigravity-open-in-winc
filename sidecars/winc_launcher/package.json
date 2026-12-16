@@ -1,0 +1,6 @@
+{
+  "name": "winc_launcher",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Sidecar UI for opening the active Antigravity project in Winc"
+}

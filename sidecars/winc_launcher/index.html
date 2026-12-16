@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'none'; child-src 'none'">
+  <title>Winc</title>
+  <script src="/preload.js"></script>
+  <style>
+    /* Prefix all local custom properties with --winc-* so preload.js inline
+       host tokens (--muted, --border, etc.) cannot overwrite text/surface roles. */
+    :root {
+      color-scheme: light;
+      --winc-bg: var(--background, #f7f7f8);
+      --winc-surface: var(--card, #ffffff);
+      --winc-surface-subtle: var(--muted, #f0f1f3);
+      --winc-fg: var(--foreground, #18181b);
+      --winc-fg-secondary: var(--secondary-foreground, #3f3f46);
+      --winc-fg-muted: var(--muted-foreground, #646b75);
+      --winc-border: var(--card-border, rgba(0, 0, 0, 0.09));
+      --winc-border-strong: rgba(0, 0, 0, 0.16);
+      --winc-hover: color-mix(in srgb, var(--winc-fg) 5%, transparent);
+      --winc-press: color-mix(in srgb, var(--winc-fg) 10%, transparent);
+      --winc-btn-bg: #18181b;
+      --winc-btn-fg: #ffffff;
+      --winc-btn-hover: #27272a;
+      --winc-tip-bg: #18181b;
+      --winc-tip-fg: #fafafa;
+      --winc-success: #16a34a;
+      --winc-danger: #dc2626;
+      --winc-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --winc-font: var(--font-family, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif);
+      --winc-mono: var(--editor-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --winc-bg: var(--background, #141517);
+      --winc-surface: var(--card, #1c1d21);
+      --winc-surface-subtle: var(--muted, #24262b);
+      --winc-fg: var(--foreground, #f4f4f5);
+      --winc-fg-secondary: var(--secondary-foreground, #d4d4d8);
+      --winc-fg-muted: var(--muted-foreground, #9ca3af);
+      --winc-border: var(--card-border, rgba(255, 255, 255, 0.1));
+      --winc-border-strong: rgba(255, 255, 255, 0.18);
+      --winc-hover: color-mix(in srgb, var(--winc-fg) 7%, transparent);
+      --winc-press: color-mix(in srgb, var(--winc-fg) 13%, transparent);
+      --winc-btn-bg: #f4f4f5;
+      --winc-btn-fg: #18181b;
+      --winc-btn-hover: #e4e4e7;
+      --winc-tip-bg: #27272a;
+      --winc-tip-fg: #fafafa;
+      --winc-success: #4ade80;
+      --winc-danger: #f87171;
+      --winc-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--winc-bg);
+      color: var(--winc-fg);
+      font-family: var(--winc-font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      border-radius: 6px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--winc-border);
+      background: var(--winc-surface);
+      color: var(--winc-fg-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .toggle-chip:hover {
+      border-color: var(--winc-border-strong);
+      background: var(--winc-hover);
+    }
+
+    .switch-track {
+      width: 24px;
+      height: 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--winc-fg) 20%, transparent);
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    .switch-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .toggle-chip[aria-pressed="true"] .switch-track {
+      background: var(--winc-success);
+    }
+
+    .toggle-chip[aria-pressed="true"] .switch-thumb {
+      transform: translateX(10px);
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid var(--winc-border);
+      background: var(--winc-surface);
+      color: var(--winc-fg-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--winc-hover);
+      border-color: var(--winc-border-strong);
+      color: var(--winc-fg);
+    }
+
+    /* Modules */
+    .module {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .module-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .module-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--winc-fg-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .module-count {
+      font-size: 11px;
+      color: var(--winc-fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Project card list */
+    .menu-card {
+      background: var(--winc-surface);
+      border: 1px solid var(--winc-border);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: var(--winc-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .menu-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+      min-width: 0;
+    }
+
+    .menu-row:hover {
+      background: var(--winc-hover);
+    }
+
+    .menu-row-icon {
+      color: var(--winc-fg-muted);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .menu-row:hover .menu-row-icon {
+      color: var(--winc-fg);
+    }
+
+    .menu-row-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .menu-row-name {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--winc-fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .menu-row-path {
+      font-family: var(--winc-mono);
+      font-size: 11px;
+      color: var(--winc-fg-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Always-visible action buttons on the right */
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .act-btn {
+      position: relative;
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border-radius: 7px;
+      border: 1px solid var(--winc-border);
+      background: var(--winc-surface);
+      color: var(--winc-fg-secondary);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+
+    .act-btn:hover:not(:disabled) {
+      background: var(--winc-hover);
+      border-color: var(--winc-border-strong);
+      color: var(--winc-fg);
+    }
+
+    .act-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .act-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .act-btn.primary {
+      background: var(--winc-btn-bg);
+      color: var(--winc-btn-fg);
+      border-color: transparent;
+      padding: 0 10px;
+    }
+
+    .act-btn.primary:hover:not(:disabled) {
+      background: var(--winc-btn-hover);
+      color: var(--winc-btn-fg);
+      border-color: transparent;
+    }
+
+    .act-btn.icon-only {
+      padding: 0;
+      width: 28px;
+    }
+
+    .act-btn.done {
+      color: var(--winc-success);
+      border-color: color-mix(in srgb, var(--winc-success) 35%, transparent);
+    }
+
+    /* Instant custom hover tooltip */
+    [data-tip] {
+      position: relative;
+    }
+
+    [data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 7px);
+      left: 50%;
+      transform: translateX(-50%) translateY(2px);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--winc-tip-bg);
+      color: var(--winc-tip-fg);
+      font-family: var(--winc-font);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      z-index: 20;
+    }
+
+    [data-tip]:hover::after,
+    [data-tip]:focus-visible::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    [data-tip-align="right"]::after {
+      left: auto;
+      right: 0;
+      transform: translateY(2px);
+    }
+
+    [data-tip-align="right"]:hover::after,
+    [data-tip-align="right"]:focus-visible::after {
+      transform: translateY(0);
+    }
+
+    [data-tip-pos="bottom"]::after {
+      bottom: auto;
+      top: calc(100% + 7px);
+      transform: translateX(-50%) translateY(-2px);
+    }
+
+    [data-tip-pos="bottom"]:hover::after,
+    [data-tip-pos="bottom"]:focus-visible::after {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    [data-tip-pos="bottom"][data-tip-align="right"]::after {
+      left: auto;
+      right: 0;
+      transform: translateY(-2px);
+    }
+
+    [data-tip-pos="bottom"][data-tip-align="right"]:hover::after,
+    [data-tip-pos="bottom"][data-tip-align="right"]:focus-visible::after {
+      transform: translateY(0);
+    }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--winc-surface);
+      border: 1px dashed var(--winc-border-strong);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: var(--winc-fg-muted);
+      font-size: 12px;
+    }
+
+    /* Error-only banner */
+    .error-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      background: color-mix(in srgb, var(--winc-danger) 10%, var(--winc-surface));
+      border: 1px solid color-mix(in srgb, var(--winc-danger) 28%, transparent);
+      color: var(--winc-danger);
+      word-break: break-all;
+    }
+
+    .error-banner.show { display: flex; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <rect width="128" height="128" rx="28" fill="#18181B"/>
+          <path d="M28 40L43 88L64 52L85 88L100 40" stroke="#FAFAFA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="100" cy="28" r="8" fill="#4ADE80"/>
+        </svg>
+        <h1 class="brand-title">Winc</h1>
+      </div>
+      <div class="header-actions">
+        <button id="auto-toggle" class="toggle-chip" type="button" aria-pressed="true" data-tip-pos="bottom" data-tip-align="right">
+          <span id="auto-label">Auto-open</span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </button>
+        <button id="refresh-btn" class="icon-btn" type="button" data-tip-pos="bottom" data-tip-align="right">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <section class="module">
+      <div class="module-head">
+        <span id="current-title" class="module-title">Current Session</span>
+        <span id="current-count" class="module-count"></span>
+      </div>
+      <div id="current-area"></div>
+    </section>
+
+    <section id="recent-module" class="module hidden">
+      <div class="module-head">
+        <span id="recent-title" class="module-title">Recent</span>
+        <span id="recent-count" class="module-count"></span>
+      </div>
+      <div id="recent-area"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const AUTO_KEY = 'open-in-winc:auto-launch';
+
+      const STRINGS = {
+        en: {
+          autoOpen: 'Auto-open',
+          autoOpenTip: 'Auto-open in Winc for single-project sessions',
+          refreshTip: 'Refresh workspaces',
+          currentTitle: 'Current Session',
+          recentTitle: 'Recent',
+          emptySession: 'No project bound to this session',
+          openBtn: 'Open',
+          openTip: 'Open in Winc',
+          newInstanceTip: 'New instance (-n)',
+          addFolderTip: 'Add to current window (-a)',
+          copyTip: 'Copy path',
+          copiedTip: 'Copied',
+          wincNotFound: 'Winc not found. Install Winc.app or set WINC_BIN.',
+          sidecarUnreachable: (msg) => `Cannot reach sidecar: ${msg}`,
+          requestFailed: (msg) => `Request failed: ${msg}`,
+          openFailed: (status) => `Failed to open (HTTP ${status})`,
+          errors: {
+            WINC_NOT_FOUND: () => 'Winc executable not found. Install Winc.app or set WINC_BIN.',
+            EMPTY_PATH: () => 'Target path is empty.',
+            INVALID_URI: (d) => `Invalid workspace URI: ${d}`,
+            PATH_NOT_FOUND: (d) => `Path does not exist: ${d}`,
+            LAUNCH_FAILED: (d) => `Failed to launch Winc: ${d}`,
+          },
+        },
+        zh: {
+          autoOpen: '自动打开',
+          autoOpenTip: '单项目会话打开面板时自动拉起 Winc',
+          refreshTip: '刷新工作区',
+          currentTitle: '当前会话项目',
+          recentTitle: '最近打开',
+          emptySession: '当前会话未绑定项目',
+          openBtn: '打开',
+          openTip: '在 Winc 中打开',
+          newInstanceTip: '新实例打开 (-n)',
+          addFolderTip: '添加到当前窗口 (-a)',
+          copyTip: '复制路径',
+          copiedTip: '已复制',
+          wincNotFound: '未找到 Winc，请确认已安装 Winc.app 或设置 WINC_BIN。',
+          sidecarUnreachable: (msg) => `无法连接 Sidecar: ${msg}`,
+          requestFailed: (msg) => `请求失败: ${msg}`,
+          openFailed: (status) => `打开失败 (HTTP ${status})`,
+          errors: {
+            WINC_NOT_FOUND: () => '未找到可执行的 Winc，请安装 Winc.app 或设置 WINC_BIN。',
+            EMPTY_PATH: () => '路径不能为空。',
+            INVALID_URI: (d) => `无法解析工作区 URI: ${d}`,
+            PATH_NOT_FOUND: (d) => `路径不存在: ${d}`,
+            LAUNCH_FAILED: (d) => `启动 Winc 失败: ${d}`,
+          },
+        },
+      };
+
+      const isZh = (navigator.language || '').toLowerCase().startsWith('zh');
+      const t = isZh ? STRINGS.zh : STRINGS.en;
+      document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+
+      const apiFetch = (path, init) => {
+        const fn = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+        return fn(path, init);
+      };
+
+      function syncTheme() {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--background, #f7f7f8)';
+        document.documentElement.appendChild(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        const nums = (color.match(/[\d.]+/g) || []).map(Number);
+        if (nums.length < 3) return;
+        const scale = color.startsWith('color(') ? 1 : 255;
+        const [r, g, b] = nums.slice(0, 3).map((v) => v / scale);
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        document.documentElement.dataset.theme = lum < 0.5 ? 'dark' : 'light';
+      }
+
+      syncTheme();
+      new MutationObserver(syncTheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style', 'class'],
+      });
+
+      const autoToggleEl = document.getElementById('auto-toggle');
+      const autoLabelEl = document.getElementById('auto-label');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const currentTitleEl = document.getElementById('current-title');
+      const recentTitleEl = document.getElementById('recent-title');
+      const errorBanner = document.getElementById('error-banner');
+      const currentArea = document.getElementById('current-area');
+      const currentCount = document.getElementById('current-count');
+      const recentModule = document.getElementById('recent-module');
+      const recentArea = document.getElementById('recent-area');
+      const recentCount = document.getElementById('recent-count');
+
+      autoLabelEl.textContent = t.autoOpen;
+      autoToggleEl.dataset.tip = t.autoOpenTip;
+      refreshBtn.dataset.tip = t.refreshTip;
+      refreshBtn.setAttribute('aria-label', t.refreshTip);
+      currentTitleEl.textContent = t.currentTitle;
+      recentTitleEl.textContent = t.recentTitle;
+
+      let wincInstalled = true;
+      let autoLaunch = readAutoPref();
+      let autoLaunchedPath = null;
+      let currentWorkspaces = [];
+      let recentProjects = [];
+
+      function readAutoPref() {
+        try {
+          const val = localStorage.getItem(AUTO_KEY);
+          return val === null ? true : val === '1';
+        } catch {
+          return true;
+        }
+      }
+
+      function writeAutoPref(enabled) {
+        try {
+          localStorage.setItem(AUTO_KEY, enabled ? '1' : '0');
+        } catch {
+          // Ignore storage restrictions.
+        }
+      }
+
+      function syncAutoToggle() {
+        autoToggleEl.setAttribute('aria-pressed', autoLaunch ? 'true' : 'false');
+      }
+      syncAutoToggle();
+
+      autoToggleEl.addEventListener('click', () => {
+        autoLaunch = !autoLaunch;
+        writeAutoPref(autoLaunch);
+        syncAutoToggle();
+      });
+
+      const ICON_FOLDER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
+      const ICON_OPEN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+      const ICON_NEW_WIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2.5"/><path d="M9 5V3.5A1.5 1.5 0 0 1 10.5 2h9A1.5 1.5 0 0 1 21 3.5v9a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M10 9v6"/><path d="M7 12h6"/></svg>';
+      const ICON_ADD_FOLDER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+      const ICON_COPY = '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      const ICON_CHECK = '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+      function setError(message) {
+        if (!message) {
+          errorBanner.classList.remove('show');
+          errorBanner.textContent = '';
+          return;
+        }
+        errorBanner.textContent = message;
+        errorBanner.classList.add('show');
+      }
+
+      function formatApiError(body, status) {
+        const formatter = body?.code && t.errors[body.code];
+        if (formatter) return formatter(body.detail || '');
+        return body?.error || t.openFailed(status);
+      }
+
+      function uriToDisplayPath(uri) {
+        if (typeof uri !== 'string') return '';
+        const trimmed = uri.trim();
+        if (!trimmed.startsWith('file://')) return trimmed;
+        try {
+          return decodeURIComponent(new URL(trimmed).pathname);
+        } catch {
+          return trimmed.replace(/^file:\/\//, '');
+        }
+      }
+
+      function folderName(p) {
+        const cleaned = p.replace(/\/+$/, '');
+        const parts = cleaned.split('/');
+        return parts[parts.length - 1] || cleaned;
+      }
+
+      function compactPath(p) {
+        return p.replace(/^\/(?:Users|home)\/[^/]+/, '~');
+      }
+
+      async function collectClientWorkspaces() {
+        const raw = [];
+        try {
+          if (typeof window.sidecar?.getWorkspaceUris === 'function') {
+            const uris = await Promise.resolve(window.sidecar.getWorkspaceUris());
+            if (Array.isArray(uris)) raw.push(...uris);
+          }
+        } catch {
+          // Fall back to property or server info.
+        }
+        if (Array.isArray(window.sidecar?.workspaceUris)) {
+          raw.push(...window.sidecar.workspaceUris);
+        }
+        return raw;
+      }
+
+      async function openInWinc(path, { newInstance = false, addToCurrent = false } = {}) {
+        if (!path || !wincInstalled) return;
+        setError('');
+        try {
+          const res = await apiFetch('/api/open', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path, newInstance, addToCurrent }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            setError(formatApiError(body, res.status));
+            return;
+          }
+          if (Array.isArray(body.recent)) {
+            recentProjects = body.recent;
+            renderProjects();
+          }
+        } catch (err) {
+          setError(t.requestFailed(err?.message || String(err)));
+        }
+      }
+
+      async function copyPath(path, btn) {
+        try {
+          await navigator.clipboard.writeText(path);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = path;
+          ta.style.cssText = 'position:fixed;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        const origHtml = btn.innerHTML;
+        const origTip = btn.dataset.tip;
+        btn.innerHTML = ICON_CHECK;
+        btn.dataset.tip = t.copiedTip;
+        btn.classList.add('done');
+        setTimeout(() => {
+          btn.innerHTML = origHtml;
+          btn.dataset.tip = origTip;
+          btn.classList.remove('done');
+        }, 1200);
+      }
+
+      function createProjectRow(path) {
+        const row = document.createElement('div');
+        row.className = 'menu-row';
+
+        const icon = document.createElement('span');
+        icon.className = 'menu-row-icon';
+        icon.innerHTML = ICON_FOLDER;
+
+        const text = document.createElement('div');
+        text.className = 'menu-row-text';
+
+        const name = document.createElement('div');
+        name.className = 'menu-row-name';
+        name.textContent = folderName(path);
+
+        const sub = document.createElement('div');
+        sub.className = 'menu-row-path';
+        sub.textContent = compactPath(path);
+
+        text.append(name, sub);
+
+        const actions = document.createElement('div');
+        actions.className = 'row-actions';
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'act-btn primary';
+        openBtn.disabled = !wincInstalled;
+        openBtn.dataset.tip = t.openTip;
+        openBtn.innerHTML = `${ICON_OPEN}<span>${t.openBtn}</span>`;
+        openBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openInWinc(path);
+        });
+
+        const newWinBtn = document.createElement('button');
+        newWinBtn.type = 'button';
+        newWinBtn.className = 'act-btn icon-only';
+        newWinBtn.disabled = !wincInstalled;
+        newWinBtn.dataset.tip = t.newInstanceTip;
+        newWinBtn.setAttribute('aria-label', t.newInstanceTip);
+        newWinBtn.innerHTML = ICON_NEW_WIN;
+        newWinBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openInWinc(path, { newInstance: true });
+        });
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'act-btn icon-only';
+        addBtn.disabled = !wincInstalled;
+        addBtn.dataset.tip = t.addFolderTip;
+        addBtn.setAttribute('aria-label', t.addFolderTip);
+        addBtn.innerHTML = ICON_ADD_FOLDER;
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openInWinc(path, { addToCurrent: true });
+        });
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'act-btn icon-only';
+        copyBtn.dataset.tip = t.copyTip;
+        copyBtn.dataset.tipAlign = 'right';
+        copyBtn.setAttribute('aria-label', t.copyTip);
+        copyBtn.innerHTML = ICON_COPY;
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyPath(path, copyBtn);
+        });
+
+        actions.append(openBtn, newWinBtn, addBtn, copyBtn);
+        row.addEventListener('click', () => openInWinc(path));
+        row.append(icon, text, actions);
+        return row;
+      }
+
+      function renderProjects() {
+        currentArea.innerHTML = '';
+        if (!currentWorkspaces.length) {
+          currentCount.textContent = '';
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = t.emptySession;
+          currentArea.appendChild(empty);
+        } else {
+          currentCount.textContent = String(currentWorkspaces.length);
+          const currentCard = document.createElement('div');
+          currentCard.className = 'menu-card';
+          for (const p of currentWorkspaces) {
+            currentCard.appendChild(createProjectRow(p));
+          }
+          currentArea.appendChild(currentCard);
+        }
+
+        const currentSet = new Set(currentWorkspaces);
+        const recentOnly = recentProjects.filter((item) => !currentSet.has(item.path));
+        recentArea.innerHTML = '';
+        if (!recentOnly.length) {
+          recentModule.classList.add('hidden');
+          recentCount.textContent = '';
+        } else {
+          recentModule.classList.remove('hidden');
+          recentCount.textContent = String(recentOnly.length);
+          const recentCard = document.createElement('div');
+          recentCard.className = 'menu-card';
+          for (const item of recentOnly) {
+            recentCard.appendChild(createProjectRow(item.path));
+          }
+          recentArea.appendChild(recentCard);
+        }
+      }
+
+      async function refresh({ allowAutoLaunch = false } = {}) {
+        let serverInfo = { wincInstalled: false, workspaces: [], recent: [] };
+        try {
+          const res = await apiFetch('/api/info', { method: 'GET' });
+          if (res.ok) serverInfo = await res.json();
+        } catch (err) {
+          setError(t.sidecarUnreachable(err?.message || String(err)));
+        }
+
+        wincInstalled = Boolean(serverInfo.wincInstalled);
+        setError(wincInstalled ? '' : t.wincNotFound);
+
+        const clientRaw = await collectClientWorkspaces();
+        const combined = [...clientRaw, ...(serverInfo.workspaces || [])]
+          .map(uriToDisplayPath)
+          .filter(Boolean);
+        currentWorkspaces = [...new Set(combined)];
+        recentProjects = Array.isArray(serverInfo.recent) ? serverInfo.recent : [];
+
+        renderProjects();
+
+        if (allowAutoLaunch && autoLaunch && wincInstalled && currentWorkspaces.length === 1) {
+          const target = currentWorkspaces[0];
+          if (autoLaunchedPath !== target) {
+            autoLaunchedPath = target;
+            await openInWinc(target);
+          }
+        }
+      }
+
+      refreshBtn.addEventListener('click', () => refresh({ allowAutoLaunch: false }));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refresh({ allowAutoLaunch: true });
+      });
+      window.addEventListener('focus', () => refresh({ allowAutoLaunch: false }));
+
+      refresh({ allowAutoLaunch: true });
+    })();
+  </script>
+</body>
+</html>
